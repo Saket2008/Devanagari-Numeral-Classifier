@@ -76,7 +76,7 @@ propagate_forward()
 #print(hidden_act)
 #print(output_act)
 
-def weightGrad(layer, n1, n0):
+def weightGrad(layer, n1):
     nodes = n_nodes[layer+1:]
     count = 1
 
@@ -90,12 +90,10 @@ def weightGrad(layer, n1, n0):
             mul *= nodes[j]
         cumMul.append(mul)
 
-    if layer == 1:
-        const = input_act[n0]*hidden_act[layer-1][n1]*(1-hidden_act[layer-1][n1])
-    elif layer == n_Hidden_Layers+1:
-        const = hidden_act[layer-2][n0]*(output_act[n1]) #TBM
+    if layer == n_Hidden_Layers+1:
+        const = (output_act[n1]) #TBM
     else:
-        const = hidden_act[layer-2][n0]*hidden_act[layer-1][n1]*(1-hidden_act[layer-1][n1])
+        const = hidden_act[layer-1][n1]*(1-hidden_act[layer-1][n1])
 
     summ = 0
     for i in range(count):
@@ -113,4 +111,11 @@ def weightGrad(layer, n1, n0):
                 prod *= hidden_act[layer+j][index1]*(1-hidden_act[layer+j][index1])*w[layer+j][index1][index0]
         summ += prod
     summ *= const
-    return summ
+    deltaW = []
+    if layer == 1:
+        for i in range(len(input_act)):
+            deltaW.append(summ*input_act[i])
+    else:
+        for i in range(len(hidden_act[layer-2])):
+            deltaW.append(summ*hidden_act[layer-2][i])
+    return deltaW
