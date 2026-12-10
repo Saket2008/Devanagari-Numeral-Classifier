@@ -1,5 +1,6 @@
 import math
 import random
+from networkx import nodes
 import numpy as np
 
 input_act = [0.1,0.2,0.3,0.4,0.5,0.6]
@@ -74,3 +75,26 @@ initiate_random_parameters()
 propagate_forward()
 print(hidden_act)
 print(output_act)
+
+def weightGrad(layer, n1, n0):
+    nodes = n_nodes[layer+1:]
+    count = 1
+
+    for n in nodes:
+        count *= n
+
+    cumMul =[]
+    for i in range(len(nodes)):
+        mul = 1
+        for j in range(i):
+            mul *= nodes[j]
+            cumMul.append(mul)
+
+    if layer == 1:
+        const = input_act[n0]*hidden_act[layer-1][n1]*(1-hidden_act[layer-1][n1])
+    elif layer == n_Hidden_Layers+1:
+        const = hidden_act[layer-2][n0]*(output_act[n1]) #TBM
+    else:
+        const = hidden_act[layer-2][n0]*hidden_act[layer-1][n1]*(1-hidden_act[layer-1][n1])
+
+    
