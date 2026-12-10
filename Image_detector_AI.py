@@ -73,8 +73,8 @@ def propagate_forward():
 
 initiate_random_parameters()
 propagate_forward()
-print(hidden_act)
-print(output_act)
+#print(hidden_act)
+#print(output_act)
 
 def weightGrad(layer, n1, n0):
     nodes = n_nodes[layer+1:]
@@ -88,7 +88,7 @@ def weightGrad(layer, n1, n0):
         mul = 1
         for j in range(i):
             mul *= nodes[j]
-            cumMul.append(mul)
+        cumMul.append(mul)
 
     if layer == 1:
         const = input_act[n0]*hidden_act[layer-1][n1]*(1-hidden_act[layer-1][n1])
@@ -97,4 +97,20 @@ def weightGrad(layer, n1, n0):
     else:
         const = hidden_act[layer-2][n0]*hidden_act[layer-1][n1]*(1-hidden_act[layer-1][n1])
 
-    
+    summ = 0
+    for i in range(count):
+        prod = 1
+        for j in range(len(nodes)):
+            if j == 0:
+                index0 = n1
+            else:
+                index0 = i//cumMul[j-1]%nodes[j-1]
+            index1 = i//cumMul[j]%nodes[j]
+
+            if j == len(nodes)-1:
+                prod *= (output_act[index1])*w[layer+j][index1][index0] #TBM
+            else:
+                prod *= hidden_act[layer+j][index1]*(1-hidden_act[layer+j][index1])*w[layer+j][index1][index0]
+        summ += prod
+    summ *= const
+    return summ
