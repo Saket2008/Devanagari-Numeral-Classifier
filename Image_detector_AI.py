@@ -6,8 +6,11 @@ hidden_act=[]
 output_act=[]
 desired = 0
 
-def get_input_act(fileNum,num=desired):
-    with open(f"media/{num}/0_{fileNum:04d}.pgm","rb") as file:
+def get_input_act(num, fileNum):
+    global input_act
+    input_act = []
+
+    with open(f"media/{num}/{num}_{fileNum:04d}.pgm","rb") as file:
         header = file.readline().decode("ascii").strip()
         dim = file.readline().decode("ascii").split()
         maxval = file.readline().decode("ascii").strip()
@@ -20,7 +23,7 @@ def get_input_act(fileNum,num=desired):
             avg_val =(bytes_data[i][j]+bytes_data[i][j+1]+bytes_data[i+1][j]+bytes_data[i+1][j+1])/(4*255)
             input_act.append(avg_val)
 
-get_input_act(0)
+get_input_act(desired, 0)
 hidden_nodes = [200, 100, 50, 25]
 n_Output = 10
 learning_rate = 0.01
@@ -98,7 +101,7 @@ def propagate_Backwards():
     deltaB = []
 
     # Initialize the delta values
-    Delta = output_act
+    Delta = output_act.copy()
     Delta[desired] -= 1
 
     deltaB.append(Delta)
@@ -161,7 +164,10 @@ propagate_forward()
 
 for i in range(len(output_act)):
     print(f"Output node {i}: {output_act[i]:.4f}")
-print("Cost: ", -math.log(output_act[desired]))
+print("Desired: ", desired)
+
+eps = 10**(-9) #To prevent infinities
+print("Cost: ", -math.log(output_act[desired]+eps))
 
 propagate_Backwards()
 update_parameters(learning_rate)
