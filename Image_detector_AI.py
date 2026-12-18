@@ -24,7 +24,7 @@ def get_input_act(num, fileNum):
             input_act.append(avg_val)
 
 get_input_act(desired, 0)
-hidden_nodes = [200, 100, 50, 25]
+hidden_nodes = [64, 32]
 n_Output = 10
 learning_rate = 0.01
 
