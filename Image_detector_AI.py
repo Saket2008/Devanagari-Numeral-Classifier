@@ -1,6 +1,5 @@
 import math
 import random
-import numpy as np
 
 input_act = [0.1,0.2,0.3,0.4,0.5,0.6]
 hidden_act=[]
@@ -15,8 +14,13 @@ n_nodes = [n_input]+hidden_nodes+[n_Output]
 w=[]
 b=[]
 
+deltaW = []
+deltaB = []
+
 def multLists(A,B):
-    return (np.array(A)*np.array(B)).tolist()
+    if len(A) != len(B):
+        raise ValueError("Lists must be of the same length")
+    return [a*b for a,b in zip(A,B)]
 
 def initiate_random_parameters():
     for i in range(n_Hidden_Layers+1):
@@ -70,51 +74,49 @@ def propagate_forward():
                 temp.append(Sum)    
             hidden_act.append(temp)
 
+def propagate_Backwards():
+    global deltaW, deltaB
+    deltaW = []
+    deltaB = []
+
+    # Initialize the delta values
+    Delta = output_act #TBM
+
+    deltaB.append(Delta)
+    temp = []
+    for i in range(len(Delta)):
+        temp2 = []
+        for j in range(n_nodes[n_Hidden_Layers]):
+            d = Delta[i] * hidden_act[n_Hidden_Layers-1][j]
+            temp2.append(d)
+        temp.append(temp2)
+    deltaW.append(temp)
+
+    for i in range(n_Hidden_Layers):
+        temp=[]
+        for j in range(n_nodes[n_Hidden_Layers-i]):
+            sumDel = 0
+            for k in range(n_nodes[n_Hidden_Layers-i+1]):
+                d = Delta[k] * w[n_Hidden_Layers-i][k][j]
+                sumDel += d
+            sumDel *= hidden_act[n_Hidden_Layers-i-1][j]*(1-hidden_act[n_Hidden_Layers-i-1][j])
+            temp.append(sumDel)
+        Delta = temp
+
+        temp=[]
+        for j in range(n_nodes[n_Hidden_Layers-i]):
+            temp2=[]
+            for k in range(n_nodes[n_Hidden_Layers-i-1]):
+                if i == n_Hidden_Layers-1:
+                    d = Delta[j] * input_act[k]
+                else:
+                    d = Delta[j] * hidden_act[n_Hidden_Layers-i-2][k]
+                temp2.append(d)
+            temp.append(temp2)
+            
+        deltaW.insert(0, temp)
+        deltaB.insert(0, Delta)
+
 initiate_random_parameters()
 propagate_forward()
-#print(hidden_act)
-#print(output_act)
-
-def weightGrad(layer, n1):
-    nodes = n_nodes[layer+1:]
-    count = 1
-
-    for n in nodes:
-        count *= n
-
-    cumMul =[]
-    for i in range(len(nodes)):
-        mul = 1
-        for j in range(i):
-            mul *= nodes[j]
-        cumMul.append(mul)
-
-    if layer == n_Hidden_Layers+1:
-        const = (output_act[n1]) #TBM
-    else:
-        const = hidden_act[layer-1][n1]*(1-hidden_act[layer-1][n1])
-
-    summ = 0
-    for i in range(count):
-        prod = 1
-        for j in range(len(nodes)):
-            if j == 0:
-                index0 = n1
-            else:
-                index0 = i//cumMul[j-1]%nodes[j-1]
-            index1 = i//cumMul[j]%nodes[j]
-
-            if j == len(nodes)-1:
-                prod *= (output_act[index1])*w[layer+j][index1][index0] #TBM
-            else:
-                prod *= hidden_act[layer+j][index1]*(1-hidden_act[layer+j][index1])*w[layer+j][index1][index0]
-        summ += prod
-    summ *= const
-    deltaW = []
-    if layer == 1:
-        for i in range(len(input_act)):
-            deltaW.append(summ*input_act[i])
-    else:
-        for i in range(len(hidden_act[layer-2])):
-            deltaW.append(summ*hidden_act[layer-2][i])
-    return deltaW
+propagate_Backwards()
