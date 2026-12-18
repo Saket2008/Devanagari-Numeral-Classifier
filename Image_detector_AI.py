@@ -1,13 +1,31 @@
 import math
 import random
 
-input_act = [0.1,0.2,0.3,0.4,0.5,0.6]
+input_act = []
 hidden_act=[]
 output_act=[]
+desired = 0
+
+def get_input_act(fileNum,num=desired):
+    with open(f"media/{num}/0_{fileNum:04d}.pgm","rb") as file:
+        header = file.readline().decode("ascii").strip()
+        dim = file.readline().decode("ascii").split()
+        maxval = file.readline().decode("ascii").strip()
+        width = int(dim[0])
+        height = int(dim[1])
+        bytes_data = [[int.from_bytes(file.read(1)) for i in range(width)] for j in range(height)]
+
+    for i in range(0, height, 2):
+        for j in range(0, width, 2):
+            avg_val =(bytes_data[i][j]+bytes_data[i][j+1]+bytes_data[i+1][j]+bytes_data[i+1][j+1])/(4*255)
+            input_act.append(avg_val)
+
+get_input_act(0)
+hidden_nodes = [200, 100, 50, 25]
+n_Output = 10
+learning_rate = 0.01
 
 n_input = len(input_act)
-hidden_nodes = [5,4,3]
-n_Output = 2
 n_Hidden_Layers = len(hidden_nodes)
 n_nodes = [n_input]+hidden_nodes+[n_Output]
 
@@ -80,7 +98,8 @@ def propagate_Backwards():
     deltaB = []
 
     # Initialize the delta values
-    Delta = output_act #TBM
+    Delta = output_act
+    Delta[desired] -= 1
 
     deltaB.append(Delta)
     temp = []
@@ -117,6 +136,33 @@ def propagate_Backwards():
         deltaW.insert(0, temp)
         deltaB.insert(0, Delta)
 
+def update_parameters(learning_rate):
+    for i in range(len(w)):
+        for j in range(len(w[i])):
+            for k in range(len(w[i][j])):
+                w[i][j][k] -= learning_rate * deltaW[i][j][k]
+        for j in range(len(b[i])):
+            b[i][j] -= learning_rate * deltaB[i][j]
+
+def save_parameters():
+    with open("parameters.txt", "w") as f:
+        f.write(str(w) + "\n" + str(b))
+
+def load_parameters():
+    global w, b
+    with open("parameters.txt", "r") as f:
+        w = eval(f.readline())
+        b = eval(f.readline())
+
+#Execution
 initiate_random_parameters()
+#load_parameters()
 propagate_forward()
+
+for i in range(len(output_act)):
+    print(f"Output node {i}: {output_act[i]:.4f}")
+print("Cost: ", -math.log(output_act[desired]))
+
 propagate_Backwards()
+update_parameters(learning_rate)
+save_parameters()
