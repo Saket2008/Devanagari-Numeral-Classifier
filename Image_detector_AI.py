@@ -26,7 +26,7 @@ def get_input_act(num, fileNum):
 get_input_act(desired, 0)
 hidden_nodes = [64, 32]
 n_Output = 10
-learning_rate = 0.01
+learning_rate = 0.1
 
 n_input = len(input_act)
 n_Hidden_Layers = len(hidden_nodes)
@@ -158,12 +158,12 @@ def load_parameters():
         b = eval(f.readline())
 
 #Execution
-initiate_random_parameters()
-#load_parameters()
+#initiate_random_parameters()
+load_parameters()
 propagate_forward()
 
 for i in range(len(output_act)):
-    print(f"Output node {i}: {output_act[i]:.4f}")
+    print(f"Output {i}: {output_act[i]:.4f}")
 print("Desired: ", desired)
 
 eps = 10**(-9) #To prevent infinities
