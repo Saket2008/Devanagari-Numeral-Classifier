@@ -52,6 +52,7 @@ def save(num):
             for col in range(W):
                 flat.append(grid[row][col])        
         f.write(bytes(flat))
+    print(f"Saved as media/{num}/{num}_{suffix}.pgm")
 
 def on_key(event):
     if event.char == 'c':

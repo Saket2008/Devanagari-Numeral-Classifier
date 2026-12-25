@@ -11,7 +11,7 @@ eps = 10**(-9) #To prevent infinities
 #Variables
 hidden_nodes = [64, 32]
 n_Output = 10
-learning_rate = 0.1
+learning_rate = 0.3
 n_input = 625
 
 n_Hidden_Layers = len(hidden_nodes)
@@ -251,12 +251,12 @@ def test():
     root.bind("<Key>", on_key)
     root.mainloop()
 
-def execute(item):
+def execute(item, iter):
     global desired
     
-    if item == 0:
-        #initiate_random_parameters()
-        load_parameters()
+    if item == 0 and iter == 0:
+        initiate_random_parameters()
+        #load_parameters()
     else:
         load_parameters()
 
@@ -291,9 +291,11 @@ def execute(item):
 file_count = [len(os.listdir(f"media/{i}")) for i in range(10)]
 counter = min(file_count)
 
-for iter in range(1):
+iterations = 1
+for iter in range(iterations):
+    print(f"Iteration {iter+1} of {iterations}:")
     for item in range(counter):
-        execute(item)
+        execute(item, iter)
 
 #Testing AI
 test()
