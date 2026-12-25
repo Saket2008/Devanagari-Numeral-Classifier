@@ -1,10 +1,26 @@
 import math
 import random
+import tkinter as tk
+import os
 
 input_act = []
 hidden_act=[]
 output_act=[]
-desired = 0
+eps = 10**(-9) #To prevent infinities
+
+#Variables
+hidden_nodes = [64, 32]
+n_Output = 10
+learning_rate = 0.1
+n_input = 625
+
+n_Hidden_Layers = len(hidden_nodes)
+n_nodes = [n_input]+hidden_nodes+[n_Output]
+
+w=[]
+b=[]
+deltaW = []
+deltaB = []
 
 def get_input_act(num, fileNum):
     global input_act
@@ -23,44 +39,36 @@ def get_input_act(num, fileNum):
             avg_val =(bytes_data[i][j]+bytes_data[i][j+1]+bytes_data[i+1][j]+bytes_data[i+1][j+1])/(4*255)
             input_act.append(avg_val)
 
-get_input_act(desired, 0)
-hidden_nodes = [64, 32]
-n_Output = 10
-learning_rate = 0.1
-
-n_input = len(input_act)
-n_Hidden_Layers = len(hidden_nodes)
-n_nodes = [n_input]+hidden_nodes+[n_Output]
-
-w=[]
-b=[]
-
-deltaW = []
-deltaB = []
-
 def multLists(A,B):
     if len(A) != len(B):
         raise ValueError("Lists must be of the same length")
     return [a*b for a,b in zip(A,B)]
 
 def initiate_random_parameters():
+    w.clear()
+    b.clear()
+
     for i in range(n_Hidden_Layers+1):
         temp = []
+        limit = math.sqrt(6/(n_nodes[i]+n_nodes[i+1])) #Xavier initialization
         for j in range(n_nodes[i+1]):
             temp2=[]
             for k in range(n_nodes[i]):
-                temp2.append(round(random.uniform(-1,1),4))
+                temp2.append(round(random.uniform(-limit,limit),4))
             temp.append(temp2)
         w.append(temp)
 
         temp=[]
         for j in range(n_nodes[i+1]):
-            temp.append(round(random.uniform(-1,1),4))
+            temp.append(round(random.uniform(-limit,limit),4))
         b.append(temp)
 
 #Activation Functions
 def sigmoid(i):
-    S=1/(1+math.exp(-1*i))
+    if i >= 0:
+        S=1/(1+math.exp(-1*i))
+    else:
+        S=math.exp(i)/(1+math.exp(i)) #To prevent overflow errors
     return S
 
 def softmax(lst):
@@ -68,6 +76,10 @@ def softmax(lst):
     exps = [math.exp(i - m) for i in lst]
     s = sum(exps)
     return [e / s for e in exps]
+
+def relu(i):
+    return max(0, i)
+#-----------------
 
 def propagate_forward():
     global output_act
@@ -157,18 +169,131 @@ def load_parameters():
         w = eval(f.readline())
         b = eval(f.readline())
 
+def createCanvas():
+    global W, H, Scale
+    global root, canvas, grid, rect
+    W = 50
+    H = 50
+    Scale = 10
+
+    root = tk.Tk()
+    root.title("Drawing Pad")
+    canvas = tk.Canvas(root, width=W * Scale, height=H * Scale, bg="black")
+    canvas.pack()
+    root.resizable(False, False)
+
+    grid = [[0 for _ in range(W)] for _ in range(H)]
+    rect = [[0 for _ in range(W)] for _ in range(H)]
+
+    for row in range(H):
+        for col in range(W):
+            x1 = col * Scale
+            y1 = row * Scale
+            x2 = x1 + Scale
+            y2 = y1 + Scale
+            rect_ID = canvas.create_rectangle(x1, y1, x2, y2, fill="#000000", outline="")
+            rect[row][col] = rect_ID
+
+def paint(event):
+    column = event.x // Scale
+    row = event.y // Scale
+    for i in range(-1,2):
+        for j in range(-1,2):
+            assignColor(row+i, column+j)
+
+def assignColor(row, column):
+    if 0 <= column < W and 0 <= row < H:
+        v = 255
+        grid[row][column] = v
+        canvas.itemconfig(rect[row][column], fill=f"#{v:02x}{v:02x}{v:02x}")
+
+def clear_pad():
+    for row in range(H):
+        for col in range(W):
+            grid[row][col] = 0
+            canvas.itemconfig(rect[row][col], fill="#000000")
+
+def on_key(event):
+    if event.char == 'c':
+        clear_pad()
+    if event.char.isdigit():
+        save(event.char)
+
+def save(num):
+    global desired, input_act
+    desired = int(num)
+    input_act.clear()
+    for i in range(0, H, 2):
+        for j in range(0, W, 2):
+            avg_val =(grid[i][j]+grid[i][j+1]+grid[i+1][j]+grid[i+1][j+1])/(4*255)
+            input_act.append(avg_val)
+
+    load_parameters()
+    propagate_forward()
+
+    #for i in range(len(output_act)):
+    #    print(f"Output {i}: {output_act[i]:.4f}")
+            
+    print("Desired: ", desired)
+    print("Actual: ", output_act.index(max(output_act)))
+    print("Cost: ", -math.log(output_act[desired]+eps))
+    print("Confidence: ", round(max(output_act)*100, 2), "%")
+    print("Confidence in desired output: ", round(output_act[desired]*100, 2), "%")
+    print()
+
+    clear_pad()
+
+def test():
+    createCanvas()
+
+    canvas.bind("<Button-1>", paint)
+    canvas.bind("<B1-Motion>", paint)
+    root.bind("<Key>", on_key)
+    root.mainloop()
+
+def execute(item):
+    global desired
+    
+    if item == 0:
+        #initiate_random_parameters()
+        load_parameters()
+    else:
+        load_parameters()
+
+    Cost = 0
+    nums = [0,1,2,3,4,5,6,7,8,9]
+    nums = random.sample(nums, len(nums)) #Randomize the order of numbers
+
+    print(f"Training for item {item}...")
+
+    for i in nums:
+        desired = i
+        
+        get_input_act(desired, item)
+        propagate_forward()
+        #for i in range(len(output_act)):
+        #    print(f"Output {i}: {output_act[i]:.4f}")
+        c = -math.log(output_act[desired]+eps)
+        Cost += c
+        
+        print("Desired: ", desired)
+        print("Actual: ", output_act.index(max(output_act)))
+        print("Cost: ", c)
+        print()
+        propagate_Backwards()
+        update_parameters(learning_rate)
+
+    print("Average Cost: ", Cost/10)
+    print()
+    save_parameters()
+
 #Execution
-#initiate_random_parameters()
-load_parameters()
-propagate_forward()
+file_count = [len(os.listdir(f"media/{i}")) for i in range(10)]
+counter = min(file_count)
 
-for i in range(len(output_act)):
-    print(f"Output {i}: {output_act[i]:.4f}")
-print("Desired: ", desired)
+for iter in range(1):
+    for item in range(counter):
+        execute(item)
 
-eps = 10**(-9) #To prevent infinities
-print("Cost: ", -math.log(output_act[desired]+eps))
-
-propagate_Backwards()
-update_parameters(learning_rate)
-save_parameters()
+#Testing AI
+test()
